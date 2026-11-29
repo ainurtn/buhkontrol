@@ -1,0 +1,11 @@
+$ npm run test:db -- --test-name-pattern '^П-7:'
+# П-7 — ИСПРАВЛЕНО: код из репозитория
+✔ П-7: «Вернуть в работу»: «Готово» → «Новая», номер и время закрытия очищаются (25.446719ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 120.818526

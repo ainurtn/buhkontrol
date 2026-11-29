@@ -1,0 +1,37 @@
+$ npm run test:db -- --test-name-pattern '^П-7:'
+# П-7 — СЛОМАНО: «Вернуть в работу» не очищает время закрытия (supabase/migrations/0007_task_transitions.sql)
+✖ П-7: «Вернуть в работу»: «Готово» → «Новая», номер и время закрытия очищаются (21.897927ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 117.180264
+
+✖ failing tests:
+
+test at tests/db/tasks.test.ts:118:1
+✖ П-7: «Вернуть в работу»: «Готово» → «Новая», номер и время закрытия очищаются (21.897927ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      'Новая',
+      null,
+  +   2026-11-29T17:29:44.315Z
+  -   null
+    ]
+  
+      at TestContext.<anonymous> (file:///home/user/buhkontrol/tests/db/tasks.test.ts:123:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'Новая', null, 2026-11-29T17:29:44.315Z ],
+    expected: [ 'Новая', null, null ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

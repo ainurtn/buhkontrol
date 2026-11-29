@@ -1,0 +1,11 @@
+$ npm run test:db -- --test-name-pattern '^О-4:'
+# О-4 — ИСПРАВЛЕНО: код из репозитория
+✔ О-4: две вкладки одновременно создают период на тот же год — период один (170.172939ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 272.814438

@@ -1,0 +1,11 @@
+$ npm run test:db -- --test-name-pattern '^П-13:'
+# П-13 — ИСПРАВЛЕНО: код из репозитория
+✔ П-13: создать задачу сразу «Готово» нельзя — даже с номером (17.607164ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 111.660767

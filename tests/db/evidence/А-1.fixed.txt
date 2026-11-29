@@ -1,0 +1,11 @@
+$ node --test lib/status.test.ts --test-name-pattern '^А-1:'
+# А-1 — ИСПРАВЛЕНО: код из репозитория
+✔ А-1: «Новая» → «Срок близко» ровно за 10 дней до срока (за 11 — ещё «Новая») (0.714096ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 77.318147

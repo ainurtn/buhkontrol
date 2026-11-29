@@ -1,0 +1,40 @@
+$ npm run test:db -- --test-name-pattern '^П-10:'
+# П-10 — СЛОМАНО: журнал напоминаний не удаляется вместе с задачей (supabase/migrations/0004_reminders.sql)
+✖ П-10: «Удалить» / «Отменить добавление»: задача и её журнал напоминаний удаляются (26.112612ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 131.419772
+
+✖ failing tests:
+
+test at tests/db/tasks.test.ts:126:1
+✖ П-10: «Удалить» / «Отменить добавление»: задача и её журнал напоминаний удаляются (26.112612ms)
+  error: update or delete on table "tasks" violates foreign key constraint "reminder_log_task_id_fkey" on table "reminder_log"
+      at /home/user/buhkontrol/node_modules/pg/lib/client.js:694:17
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async TestContext.<anonymous> (file:///home/user/buhkontrol/tests/db/tasks.test.ts:130:3)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    length: 287,
+    severity: 'ERROR',
+    code: '23503',
+    detail: 'Key is still referenced from table "reminder_log".',
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: 'public',
+    table: 'reminder_log',
+    column: undefined,
+    dataType: undefined,
+    constraint: 'reminder_log_task_id_fkey',
+    file: 'ri_triggers.c',
+    line: '2621',
+    routine: 'ri_ReportViolation'
+  }

@@ -1,0 +1,32 @@
+$ node --test lib/status.test.ts --test-name-pattern '^А-1:'
+# А-1 — СЛОМАНО: «Срок близко» начинается за 11 дней, а не за 10 (lib/status.ts)
+✖ А-1: «Новая» → «Срок близко» ровно за 10 дней до срока (за 11 — ещё «Новая») (1.143667ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 76.498482
+
+✖ failing tests:
+
+test at lib/status.test.ts:7:1
+✖ А-1: «Новая» → «Срок близко» ровно за 10 дней до срока (за 11 — ещё «Новая») (1.143667ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  'soon' !== 'new'
+  
+      at TestContext.<anonymous> (file:///home/user/buhkontrol/lib/status.test.ts:8:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.start (node:internal/test_runner/test:944:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'soon',
+    expected: 'new',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

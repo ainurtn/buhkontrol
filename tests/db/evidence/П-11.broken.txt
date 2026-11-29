@@ -1,0 +1,28 @@
+$ npm run test:db -- --test-name-pattern '^П-11:'
+# П-11 — СЛОМАНО: журнал принимает напоминание об удалённой задаче (supabase/migrations/0004_reminders.sql)
+✖ П-11: удалённая задача — конечное состояние: её не изменить и не напомнить о ней (26.268179ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 158.496782
+
+✖ failing tests:
+
+test at tests/db/tasks.test.ts:175:1
+✖ П-11: удалённая задача — конечное состояние: её не изменить и не напомнить о ней (26.268179ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async TestContext.<anonymous> (file:///home/user/buhkontrol/tests/db/tasks.test.ts:181:3)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /violates foreign key constraint/,
+    operator: 'rejects',
+    diff: 'simple'
+  }

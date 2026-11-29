@@ -1,0 +1,32 @@
+$ node --test lib/status.test.ts --test-name-pattern '^А-3:'
+# А-3 — СЛОМАНО: старая задача «Готово» без квитанции краснеет по сроку (lib/status.ts)
+✖ А-3: квитанция или статус «Готово» — сдано, даже если срок прошёл; цвет по дате не меняется (1.151073ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 86.233346
+
+✖ failing tests:
+
+test at lib/status.test.ts:19:1
+✖ А-3: квитанция или статус «Готово» — сдано, даже если срок прошёл; цвет по дате не меняется (1.151073ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  'late' !== 'done'
+  
+      at TestContext.<anonymous> (file:///home/user/buhkontrol/lib/status.test.ts:21:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.start (node:internal/test_runner/test:944:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'late',
+    expected: 'done',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
