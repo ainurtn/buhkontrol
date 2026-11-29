@@ -2,7 +2,7 @@ import {redirect} from 'next/navigation';
 import {serverDB} from '@/lib/supabase-server';
 import {supabaseConfigured} from '@/lib/env';
 import {CLIENT_COLUMNS, type Client} from '@/lib/clients';
-import ClientProfile from '@/components/client-profile';
+import CalendarFlow from '@/components/calendar-flow';
 
 export const metadata = {title: 'Календарь обязательств — БухКонтроль'};
 
@@ -23,7 +23,7 @@ export default async function CalendarPage({searchParams}: {searchParams: Promis
         <div className="eyebrow">Календарь обязательств</div>
         <h1>Профиль клиента</h1>
         <p className="muted">По ответам подберём налоговые и статистические формы и обязательные платежи со сроками. Если не уверены — выберите «Не знаю», такие пункты будут с пометкой «Проверьте».</p>
-        <ClientProfile initialClients={(clients ?? []) as Client[]} initialSelected={client} />
+        <CalendarFlow initialClients={(clients ?? []) as Client[]} initialSelected={client} />
       </main>
     </>
   );
