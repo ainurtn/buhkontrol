@@ -22,7 +22,7 @@
 
 ## Шаги
 
-### [ ] 0. Базовая схема в репозиторий
+### [x] 0. Базовая схема в репозиторий
 - Выяснилось: база проекта `bbanoeihphqghwbktttn` пустая (Table Editor — «No tables»),
   хотя код обращается к `periods`, `tasks`, `profiles`.
 - Claude восстанавливает схему **по коду** в `supabase/migrations/0001_baseline.sql`
