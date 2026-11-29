@@ -23,10 +23,12 @@
 ## Шаги
 
 ### [ ] 0. Базовая схема в репозиторий
-- Автор выгружает текущую схему из Supabase (Dashboard → Database → Schema, или SQL
-  Editor: структура таблиц `periods`, `tasks`, `profiles` и их RLS) и присылает её.
-- Claude оформляет её как `supabase/migrations/0001_baseline.sql` — ничего не меняя в базе.
-- **Проверка:** файл описывает те же таблицы и колонки, что видны в Supabase → Table Editor.
+- Выяснилось: база проекта `bbanoeihphqghwbktttn` пустая (Table Editor — «No tables»),
+  хотя код обращается к `periods`, `tasks`, `profiles`.
+- Claude восстанавливает схему **по коду** в `supabase/migrations/0001_baseline.sql`
+  (таблицы, триггер профиля, RLS); автор применяет её в Supabase → SQL Editor.
+- **Проверка:** в Table Editor появились `periods`, `tasks`, `profiles`; на сайте после
+  входа можно создать период и задачу, после перезагрузки они на месте.
 
 ### [ ] 1. Миграция: клиенты
 - `supabase/migrations/0002_clients.sql`: таблица `clients` (спека, раздел 5) + RLS
