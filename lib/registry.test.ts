@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {filterTasks, clientName, ALL, NO_CLIENT} from './registry.ts';
+import {filterTasks, clientName, hasHubBenefit, ALL, NO_CLIENT} from './registry.ts';
 
 const tasks = [
   {title: 'ФНО 910', due_on: '2027-02-15', period_id: 'p1', client_id: 'ip'},
@@ -38,4 +38,13 @@ test('имя клиента: найден / нет клиента / удалён
   assert.equal(clientName(clients, 'too'), 'ТОО «Код Хаб»');
   assert.equal(clientName(clients, null), '—');
   assert.equal(clientName(clients, 'gone'), '—');
+});
+
+test('льгота Astana Hub: только платёж с флагом у клиента-участника (F7)', () => {
+  const clients = [{id: 'hub', astana_hub: true}, {id: 'plain', astana_hub: false}];
+  assert.equal(hasHubBenefit({kind: 'Платёж', hub_benefit: true, client_id: 'hub'}, clients), true);
+  assert.equal(hasHubBenefit({kind: 'Налоги', hub_benefit: true, client_id: 'hub'}, clients), false, 'у форм метки нет');
+  assert.equal(hasHubBenefit({kind: 'Платёж', hub_benefit: false, client_id: 'hub'}, clients), false, 'соцплатежи ИП за себя и НДС без льготы');
+  assert.equal(hasHubBenefit({kind: 'Платёж', hub_benefit: true, client_id: 'plain'}, clients), false, 'флаг сняли в профиле');
+  assert.equal(hasHubBenefit({kind: 'Платёж', hub_benefit: true, client_id: null}, clients), false);
 });

@@ -19,3 +19,12 @@ export function clientName(clients: {id: string; name: string}[], id?: string | 
   if (!id) return '—';
   return clients.find((c) => c.id === id)?.name ?? '—';
 }
+
+/** F7: метка «льгота Astana Hub» — на платеже из справочника с флагом и только пока клиент участник Hub. */
+export function hasHubBenefit(
+  t: {kind: string; hub_benefit?: boolean | null; client_id?: string | null},
+  clients: {id: string; astana_hub?: boolean}[],
+): boolean {
+  if (!t.hub_benefit || t.kind !== 'Платёж' || !t.client_id) return false;
+  return clients.some((c) => c.id === t.client_id && c.astana_hub === true);
+}
