@@ -1,0 +1,11 @@
+$ npm run test:db -- --test-name-pattern '^О-5:'
+# О-5 — ИСПРАВЛЕНО: код из репозитория
+✔ О-5: «Сделать активным» в двух вкладках на разные периоды — активный период один (172.904132ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 272.880857

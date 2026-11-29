@@ -1,0 +1,11 @@
+$ npm run test:db -- --test-name-pattern '^О-1:'
+# О-1 — ИСПРАВЛЕНО: код из репозитория
+✔ О-1: две вкладки одновременно добавляют одно обязательство — в реестре одна задача (172.51208ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 267.292745

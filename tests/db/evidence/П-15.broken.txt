@@ -1,0 +1,31 @@
+$ npm run test:db -- --test-name-pattern '^П-15:'
+# П-15 — СЛОМАНО: политика RLS задач пускает к чужим задачам (supabase/migrations/0003_tasks_calendar.sql)
+✖ П-15: чужую задачу не изменить и не удалить (RLS) (26.191837ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 134.038816
+
+✖ failing tests:
+
+test at tests/db/tasks.test.ts:200:1
+✖ П-15: чужую задачу не изменить и не удалить (RLS) (26.191837ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///home/user/buhkontrol/tests/db/tasks.test.ts:203:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

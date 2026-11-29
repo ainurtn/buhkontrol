@@ -1,0 +1,54 @@
+$ npm run test:db -- --test-name-pattern '^П-[12]:'
+# П-1, П-2 — СЛОМАНО: новая задача по умолчанию «В работе», а не «Новая» (supabase/migrations/0001_baseline.sql)
+✖ П-1: «Добавить в реестр» из подбора создаёт задачу «Новая» с клиентом и кодом справочника (17.460683ms)
+✖ П-2: «+ Задача вручную» и импорт без статуса создают задачу «Новая» (1.834595ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 120.064678
+
+✖ failing tests:
+
+test at tests/db/tasks.test.ts:83:1
+✖ П-1: «Добавить в реестр» из подбора создаёт задачу «Новая» с клиентом и кодом справочника (17.460683ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'В работе'
+  - 'Новая'
+  
+      at TestContext.<anonymous> (file:///home/user/buhkontrol/tests/db/tasks.test.ts:85:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'В работе',
+    expected: 'Новая',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/db/tasks.test.ts:90:1
+✖ П-2: «+ Задача вручную» и импорт без статуса создают задачу «Новая» (1.834595ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'В работе'
+  - 'Новая'
+  
+      at TestContext.<anonymous> (file:///home/user/buhkontrol/tests/db/tasks.test.ts:92:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'В работе',
+    expected: 'Новая',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

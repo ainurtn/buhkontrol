@@ -1,0 +1,11 @@
+$ node --test lib/status.test.ts --test-name-pattern '^А-3:'
+# А-3 — ИСПРАВЛЕНО: код из репозитория
+✔ А-3: квитанция или статус «Готово» — сдано, даже если срок прошёл; цвет по дате не меняется (0.666104ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 78.343169

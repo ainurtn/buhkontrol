@@ -1,0 +1,28 @@
+$ npm run test:db -- --test-name-pattern '^О-1:'
+# О-1 — СЛОМАНО: нет уникального индекса на обязательство клиента в периоде (supabase/migrations/0003_tasks_calendar.sql)
+✖ О-1: две вкладки одновременно добавляют одно обязательство — в реестре одна задача (170.058933ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 263.172128
+
+✖ failing tests:
+
+test at tests/db/tasks.test.ts:234:1
+✖ О-1: две вкладки одновременно добавляют одно обязательство — в реестре одна задача (170.058933ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async TestContext.<anonymous> (file:///home/user/buhkontrol/tests/db/tasks.test.ts:237:3)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /duplicate key value violates unique constraint "tasks_catalog_uidx"/,
+    operator: 'rejects',
+    diff: 'simple'
+  }

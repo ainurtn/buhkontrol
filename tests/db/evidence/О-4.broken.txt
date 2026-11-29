@@ -1,0 +1,28 @@
+$ npm run test:db -- --test-name-pattern '^О-4:'
+# О-4 — СЛОМАНО: нет уникального индекса «один период на год» (supabase/migrations/0006_once_rules.sql)
+✖ О-4: две вкладки одновременно создают период на тот же год — период один (178.455545ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 315.314932
+
+✖ failing tests:
+
+test at tests/db/tasks.test.ts:261:1
+✖ О-4: две вкладки одновременно создают период на тот же год — период один (178.455545ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async TestContext.<anonymous> (file:///home/user/buhkontrol/tests/db/tasks.test.ts:263:3)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /duplicate key value violates unique constraint "periods_owner_year_uidx"/,
+    operator: 'rejects',
+    diff: 'simple'
+  }

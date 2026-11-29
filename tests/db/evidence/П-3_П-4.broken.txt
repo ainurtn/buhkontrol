@@ -1,0 +1,69 @@
+$ npm run test:db -- --test-name-pattern '^П-[34]:'
+# П-3, П-4 — СЛОМАНО: переход в «В работе» запрещён (supabase/migrations/0007_task_transitions.sql)
+✖ П-3: «Новая» → «В работе» через «Изменить» (25.556439ms)
+✖ П-4: «В работе» → «Новая» через «Изменить» (2.027234ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 155.852287
+
+✖ failing tests:
+
+test at tests/db/tasks.test.ts:95:1
+✖ П-3: «Новая» → «В работе» через «Изменить» (25.556439ms)
+  error: сломано: «В работе» запрещён
+      at /home/user/buhkontrol/node_modules/pg/lib/client.js:694:17
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async TestContext.<anonymous> (file:///home/user/buhkontrol/tests/db/tasks.test.ts:97:3)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    length: 170,
+    severity: 'ERROR',
+    code: 'P0001',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: 'PL/pgSQL function tasks_status_rules() line 8 at RAISE',
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'pl_exec.c',
+    line: '3897',
+    routine: 'exec_stmt_raise'
+  }
+
+test at tests/db/tasks.test.ts:101:1
+✖ П-4: «В работе» → «Новая» через «Изменить» (2.027234ms)
+  error: сломано: «В работе» запрещён
+      at /home/user/buhkontrol/node_modules/pg/lib/client.js:694:17
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async newTask (file:///home/user/buhkontrol/tests/db/tasks.test.ts:48:18)
+      at async TestContext.<anonymous> (file:///home/user/buhkontrol/tests/db/tasks.test.ts:102:13)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    length: 170,
+    severity: 'ERROR',
+    code: 'P0001',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: 'PL/pgSQL function tasks_status_rules() line 8 at RAISE',
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'pl_exec.c',
+    line: '3897',
+    routine: 'exec_stmt_raise'
+  }

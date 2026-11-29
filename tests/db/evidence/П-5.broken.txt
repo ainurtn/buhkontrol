@@ -1,0 +1,28 @@
+$ npm run test:db -- --test-name-pattern '^П-5:'
+# П-5 — СЛОМАНО: при закрытии база не ставит время закрытия (supabase/migrations/0007_task_transitions.sql)
+✖ П-5: «Отметить готовым» с номером: «Новая» и «В работе» → «Готово», время закрытия ставит база (27.560429ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 130.331254
+
+✖ failing tests:
+
+test at tests/db/tasks.test.ts:107:1
+✖ П-5: «Отметить готовым» с номером: «Новая» и «В работе» → «Готово», время закрытия ставит база (27.560429ms)
+  AssertionError [ERR_ASSERTION]: done_at заполнен
+      at TestContext.<anonymous> (file:///home/user/buhkontrol/tests/db/tasks.test.ts:114:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

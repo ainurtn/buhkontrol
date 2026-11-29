@@ -1,0 +1,28 @@
+$ npm run test:db -- --test-name-pattern '^О-2:'
+# О-2 — СЛОМАНО: вторая вкладка перезаписывает номер квитанции (supabase/migrations/0007_task_transitions.sql)
+✖ О-2: две вкладки одновременно закрывают задачу разными номерами — принят один номер (173.480468ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 265.375973
+
+✖ failing tests:
+
+test at tests/db/tasks.test.ts:242:1
+✖ О-2: две вкладки одновременно закрывают задачу разными номерами — принят один номер (173.480468ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async TestContext.<anonymous> (file:///home/user/buhkontrol/tests/db/tasks.test.ts:244:3)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /Задача уже закрыта с квитанцией № KZ-A/,
+    operator: 'rejects',
+    diff: 'simple'
+  }

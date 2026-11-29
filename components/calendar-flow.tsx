@@ -59,12 +59,17 @@ export default function CalendarFlow({initialClients, initialSelected}: {initial
     let {data: period} = await db.from('periods').select('id').eq('year', year).limit(1).maybeSingle();
     if (!period) {
       const created = await db.from('periods').insert({title: `Отчётный ${year}`, year, owner_id: user.id}).select('id').single();
-      if (created.error) {
+      // Один период на год держит база (0006_once_rules.sql): если его успели создать
+      // в другой вкладке, берём существующий.
+      if (created.error?.code === '23505') {
+        ({data: period} = await db.from('periods').select('id').eq('year', year).limit(1).maybeSingle());
+      } else if (created.error) {
         setSaving(false);
         setError(created.error.message);
         return;
+      } else {
+        period = created.data;
       }
-      period = created.data;
     }
     const rows = toTaskRows(items, chosen, {client, year, periodId: period!.id, ownerId: user.id});
     const skipped = items.filter((i) => i.exists).length;
