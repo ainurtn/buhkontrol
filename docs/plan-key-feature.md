@@ -30,7 +30,7 @@
 - **Проверка:** в Table Editor появились `periods`, `tasks`, `profiles`; на сайте после
   входа можно создать период и задачу, после перезагрузки они на месте.
 
-### [ ] 1. Миграция: клиенты
+### [x] 1. Миграция: клиенты
 - `supabase/migrations/0002_clients.sql`: таблица `clients` (спека, раздел 5) + RLS
   `owner_id = auth.uid()` на select/insert/update/delete.
 - Автор применяет SQL в Supabase → SQL Editor.
