@@ -1,0 +1,56 @@
+[
+ {
+  "id": "9",
+  "mode": "trigger",
+  "status": "success",
+  "startedAt": "2026-12-06T16:07:00.019Z"
+ },
+ {
+  "id": "8",
+  "mode": "trigger",
+  "status": "success",
+  "startedAt": "2026-12-06T16:06:00.019Z"
+ },
+ {
+  "id": "7",
+  "mode": "trigger",
+  "status": "success",
+  "startedAt": "2026-12-06T16:05:00.031Z"
+ },
+ {
+  "id": "6",
+  "mode": "trigger",
+  "status": "success",
+  "startedAt": "2026-12-06T16:04:00.016Z"
+ },
+ {
+  "id": "5",
+  "mode": "trigger",
+  "status": "success",
+  "startedAt": "2026-12-06T16:03:00.021Z"
+ },
+ {
+  "id": "4",
+  "mode": "trigger",
+  "status": "success",
+  "startedAt": "2026-12-06T16:01:00.020Z"
+ },
+ {
+  "id": "3",
+  "mode": "cli",
+  "status": "success",
+  "startedAt": "2026-12-06T15:57:10.892Z"
+ },
+ {
+  "id": "2",
+  "mode": "cli",
+  "status": "success",
+  "startedAt": "2026-12-06T15:57:08.709Z"
+ },
+ {
+  "id": "1",
+  "mode": "cli",
+  "status": "success",
+  "startedAt": "2026-12-06T15:57:06.524Z"
+ }
+]

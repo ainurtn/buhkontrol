@@ -1,0 +1,354 @@
+{
+  "name": "hh.kz → Telegram: вакансии продакт / менеджер проектов",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9,13,18 * * *"
+            }
+          ]
+        }
+      },
+      "name": "Расписание: 9:00, 13:00, 18:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "name": "Запуск вручную",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "rss",
+              "name": "rssUrl",
+              "type": "string",
+              "value": "https://hh.kz/search/vacancy/rss?text=%28product+manager%29+OR+%28%D0%BC%D0%B5%D0%BD%D0%B5%D0%B4%D0%B6%D0%B5%D1%80+%D0%BF%D1%80%D0%BE%D0%B5%D0%BA%D1%82%D0%BE%D0%B2%29+OR+%D0%BF%D1%80%D0%BE%D0%B4%D0%B0%D0%BA%D1%82&search_field=name&area=40&salary=400000&currency_code=KZT&only_with_salary=true&schedule=remote&order_by=publication_time"
+            },
+            {
+              "id": "chat",
+              "name": "chatId",
+              "type": "string",
+              "value": "ВАШ_CHAT_ID"
+            },
+            {
+              "id": "max",
+              "name": "maxPerRun",
+              "type": "number",
+              "value": 10
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Настройки",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        100
+      ],
+      "notes": "Фильтры поиска (RSS hh.kz), чат Telegram, не больше 10 вакансий за запуск",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.rssUrl }}",
+        "options": {}
+      },
+      "name": "RSS hh.kz",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        100
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "notes": "Пустая лента или ошибка не останавливают сценарий",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Отбирает только новые вакансии и решает, какое сообщение отправить.\n// kind: 'vacancy' — новая вакансия; 'empty' — новых нет; 'error' — hh.kz не ответил.\nconst cfg = $('Настройки').first().json;\nconst max = Number(cfg.maxPerRun) || 10;\nconst items = $input.all();\n\n// 1) RSS не ответил или вернул не RSS — не падаем, а сообщаем.\nif (items.some(i => i.json.error)) {\n  return [{ json: { kind: 'error', text: '⚠️ Не удалось получить вакансии с hh.kz — сайт не ответил. Проверим в следующий раз.' } }];\n}\n\nconst esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n// HTML описания → текст: абзацы и переносы сохраняем, теги убираем.\nconst plain = h => String(h ?? '').replace(/<\\/(p|div|li)>|<br\\s*\\/?>/gi, '\\n').replace(/<[^>]+>/g, ' ')\n  .replace(/&nbsp;/g, ' ').replace(/&quot;/g, '\"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')\n  .split('\\n').map(l => l.replace(/\\s+/g, ' ').trim()).filter(Boolean).join('\\n');\n\n// 2) Пустая лента: RSS Read с «Always Output Data» отдаёт один пустой элемент — в нём нет link.\nconst vacancies = items.map(i => i.json).filter(v => v.link && v.title);\n\n// 3) «Только новые»: помним уже отправленные вакансии между запусками.\nconst store = $getWorkflowStaticData('global');\nconst seen = new Set(store.seen || []);\nconst key = v => v.guid || v.link;\nconst fresh = vacancies.filter(v => !seen.has(key(v)));\nfor (const v of vacancies) seen.add(key(v));\nstore.seen = [...seen].slice(-1000);\n\nif (fresh.length === 0) {\n  return [{ json: { kind: 'empty', text: 'Новых вакансий по вашему запросу пока нет, проверим в следующий раз.' } }];\n}\n\nconst date = d => d ? new Date(d).toLocaleDateString('ru-RU', { timeZone: 'Asia/Almaty', day: 'numeric', month: 'long' }) : '';\nconst out = fresh.slice(0, max).map(v => {\n  const about = plain(v.content || v.description || v.contentSnippet);\n  const short = about.length > 350 ? about.slice(0, 350) + '…' : about;\n  return { json: { kind: 'vacancy', text: [\n    `💼 <b>${esc(v.title)}</b>`,\n    short && esc(short),\n    v.pubDate && `🗓 ${esc(date(v.pubDate))}`,\n    `🔗 <a href=\"${esc(v.link)}\">Открыть на hh.kz</a>`,\n  ].filter(Boolean).join('\\n') } };\n});\nif (fresh.length > max) {\n  const search = String(cfg.rssUrl).replace('/search/vacancy/rss', '/search/vacancy');\n  out.push({ json: { kind: 'vacancy', text: `…и ещё ${fresh.length - max} новых. <a href=\"${esc(search)}\">Все вакансии по запросу</a>` } });\n}\nreturn out;\n"
+      },
+      "name": "Отобрать новые",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        100
+      ],
+      "notes": "Новые / пусто / ошибка",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.kind }}",
+                    "rightValue": "vacancy",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Есть новые"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.kind }}",
+                    "rightValue": "empty",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Пусто"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.kind }}",
+                    "rightValue": "error",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Ошибка RSS"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Что отправить?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        960,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Настройки').first().json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML",
+          "disable_web_page_preview": true
+        }
+      },
+      "name": "Telegram: вакансия",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1220,
+        -60
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL",
+          "name": "Telegram — бот вакансий"
+        }
+      },
+      "notes": "По сообщению на вакансию",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Настройки').first().json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML",
+          "disable_web_page_preview": true
+        }
+      },
+      "name": "Telegram: новых нет",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1220,
+        100
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL",
+          "name": "Telegram — бот вакансий"
+        }
+      },
+      "notes": "Guardrail: пустой результат",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Настройки').first().json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML",
+          "disable_web_page_preview": true
+        }
+      },
+      "name": "Telegram: hh.kz не ответил",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1220,
+        260
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL",
+          "name": "Telegram — бот вакансий"
+        }
+      },
+      "notes": "Guardrail: ошибка источника",
+      "notesInFlow": true
+    }
+  ],
+  "connections": {
+    "Расписание: 9:00, 13:00, 18:00": {
+      "main": [
+        [
+          {
+            "node": "Настройки",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Запуск вручную": {
+      "main": [
+        [
+          {
+            "node": "Настройки",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Настройки": {
+      "main": [
+        [
+          {
+            "node": "RSS hh.kz",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS hh.kz": {
+      "main": [
+        [
+          {
+            "node": "Отобрать новые",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Отобрать новые": {
+      "main": [
+        [
+          {
+            "node": "Что отправить?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Что отправить?": {
+      "main": [
+        [
+          {
+            "node": "Telegram: вакансия",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Telegram: новых нет",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Telegram: hh.kz не ответил",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Almaty",
+    "saveManualExecutions": true
+  },
+  "active": false,
+  "tags": []
+}
