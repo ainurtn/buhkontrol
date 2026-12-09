@@ -30,7 +30,7 @@
 2. **Cookie сессии.** Войдите тестовым аккаунтом на превью, откройте DevTools → Application → Cookies. Скопируйте все cookie `sb-…-auth-token` (если их несколько — `.0`, `.1`) в виде `имя=значение; имя=значение`. Сессия живёт около часа; скрипт проверит срок.
 3. **Обход защиты превью.** Vercel → проект `taxtime-ainur` → Settings → Deployment Protection → *Protection Bypass for Automation* → Add. Получится секрет — это значение `VERCEL_BYPASS`. Без него страницы отвечают 401.
 4. **Адрес превью.** Vercel → Deployments → любой Preview-деплой. Адрес вида `https://taxtime-ainur-<hash>-ainur-tn.vercel.app`.
-5. Положите всё в `.env.loadtest` рядом с `.env.local`. Файл уже под `.env*` в `.gitignore`, **не коммитьте его** (урок 0):
+5. Положите всё в `.env.loadtest.local` рядом с `.env.local`. Имя подпадает под `.env*.local` в `.gitignore`, **не коммитьте его** (урок 0):
 
 ```
 PREVIEW_URL=https://taxtime-ainur-<hash>-ainur-tn.vercel.app
@@ -47,7 +47,7 @@ VUS=50
 Нужен Node 22.6+:
 
 ```bash
-node --env-file=.env.loadtest --experimental-strip-types --no-warnings scripts/load-test.ts
+node --env-file=.env.loadtest.local --experimental-strip-types --no-warnings scripts/load-test.ts
 ```
 
 Начните с `VUS=5`, чтобы убедиться, что всё зелёное, потом поставьте 50.
@@ -55,7 +55,7 @@ node --env-file=.env.loadtest --experimental-strip-types --no-warnings scripts/l
 Если прогон прервали (Ctrl+C), удалите остатки по номеру прогона из первой строки вывода:
 
 ```bash
-CLEANUP_ONLY=<номер> node --env-file=.env.loadtest --experimental-strip-types --no-warnings scripts/load-test.ts
+CLEANUP_ONLY=<номер> node --env-file=.env.loadtest.local --experimental-strip-types --no-warnings scripts/load-test.ts
 ```
 
 ## Как читать результат
