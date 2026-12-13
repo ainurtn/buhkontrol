@@ -2,6 +2,7 @@
 import {useState} from 'react';
 import {browserDB} from '@/lib/supabase-browser';
 import {saveError, userError} from '@/lib/save-error';
+import {plural, OBLIGATION} from '@/lib/plural';
 import {type Client, profileSummary} from '@/lib/clients';
 import {buildPicks, toTaskRows, GROUPS, type PickItem} from '@/lib/pick';
 import {todayAlmaty, ruDate} from '@/lib/status';
@@ -150,7 +151,7 @@ export default function CalendarFlow({initialClients, initialSelected}: {initial
     <div className="stack">
       <div>
         <div className="eyebrow">{client?.name} · {year}</div>
-        <h2 style={{fontSize: 28, margin: '6px 0'}}>Нашли {items.length} обязательств</h2>
+        <h2 style={{fontSize: 28, margin: '6px 0'}}>Нашли {items.length} {plural(items.length, OBLIGATION)}</h2>
         <p className="muted" style={{margin: 0}}>Снимите галочку с того, что к клиенту не относится. «Проверьте» — пункт зависит от ответа «Не знаю» или от данных, которых у нас нет. Прошедшие сроки не показываем.</p>
       </div>
       <div className="note" role="note">Сроки и формы справочные: сверяйтесь с kgd.gov.kz и stat.gov.kz. Ответственность за сдачу остаётся за бухгалтером.</div>
