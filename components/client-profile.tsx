@@ -1,6 +1,7 @@
 "use client";
 import {useState} from 'react';
 import {browserDB} from '@/lib/supabase-browser';
+import {saveError} from '@/lib/save-error';
 import {
   type Client, type ClientDraft, CLIENT_COLUMNS, emptyDraft, KIND_LABEL, REGIME_LABEL, VAT_LABEL, profileSummary,
 } from '@/lib/clients';
@@ -65,12 +66,17 @@ export default function ClientProfile({initialClients, initialSelected, children
     setSaving(true);
     setError('');
     const row = {name, kind: draft.kind, regime: draft.regime, has_staff: draft.has_staff, vat_payer: draft.vat_payer, astana_hub: draft.astana_hub};
-    const res = selected === 'new'
-      ? await db.from('clients').insert(row).select(CLIENT_COLUMNS).single()
-      : await db.from('clients').update(row).eq('id', selected).select(CLIENT_COLUMNS).single();
+    let res;
+    try {
+      res = selected === 'new'
+        ? await db.from('clients').insert(row).select(CLIENT_COLUMNS).single()
+        : await db.from('clients').update(row).eq('id', selected).select(CLIENT_COLUMNS).single();
+    } catch (e) {
+      res = {data: null, error: {message: String(e)}};
+    }
     setSaving(false);
     if (res.error) {
-      setError(res.error.code === '23505' ? 'Клиент с таким названием уже есть' : res.error.message);
+      setError(saveError(res.error, {duplicate: 'Клиент с таким названием уже есть — изменения не сохранены.'}));
       return null;
     }
     const saved = res.data as Client;

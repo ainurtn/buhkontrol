@@ -1,6 +1,7 @@
 "use client";
 import {useState} from 'react';
 import {browserDB} from '@/lib/supabase-browser';
+import {saveError, userError} from '@/lib/save-error';
 import {type Client, profileSummary} from '@/lib/clients';
 import {buildPicks, toTaskRows, GROUPS, type PickItem} from '@/lib/pick';
 import {todayAlmaty, ruDate} from '@/lib/status';
@@ -50,23 +51,31 @@ export default function CalendarFlow({initialClients, initialSelected}: {initial
     if (!client) return;
     setSaving(true);
     setError('');
-    const {data: {user}} = await db.auth.getUser();
-    if (!user) {
-      window.location.href = '/login';
-      return;
+    try {
+      await addToRegistry(client);
+    } catch (e) {
+      setError(saveError({message: String(e)}));
     }
+    setSaving(false);
+  }
+
+  /** Возвращается только при ошибке (она уже на экране); при успехе уводит в реестр. */
+  async function addToRegistry(client: Client) {
+    const fail = (msg: string) => { setError(msg); };
+    const {data: {user}, error: ue} = await db.auth.getUser();
+    if (!user) return fail(userError(ue));
     // Период года: берём существующий или создаём «Отчётный YYYY».
-    let {data: period} = await db.from('periods').select('id').eq('year', year).limit(1).maybeSingle();
+    let {data: period, error: pe} = await db.from('periods').select('id').eq('year', year).limit(1).maybeSingle();
+    if (pe) return fail(saveError(pe));
     if (!period) {
       const created = await db.from('periods').insert({title: `Отчётный ${year}`, year, owner_id: user.id}).select('id').single();
       // Один период на год держит база (0006_once_rules.sql): если его успели создать
       // в другой вкладке, берём существующий.
       if (created.error?.code === '23505') {
-        ({data: period} = await db.from('periods').select('id').eq('year', year).limit(1).maybeSingle());
+        ({data: period, error: pe} = await db.from('periods').select('id').eq('year', year).limit(1).maybeSingle());
+        if (pe || !period) return fail(saveError(pe));
       } else if (created.error) {
-        setSaving(false);
-        setError(created.error.message);
-        return;
+        return fail(saveError(created.error));
       } else {
         period = created.data;
       }
@@ -76,16 +85,13 @@ export default function CalendarFlow({initialClients, initialSelected}: {initial
     let ids: string[] = [];
     if (rows.length > 0) {
       const res = await db.from('tasks').insert(rows).select('id');
-      if (res.error) {
-        setSaving(false);
-        setError(res.error.code === '23505' ? 'Часть обязательств уже есть в реестре — обновите подбор.' : res.error.message);
-        return;
-      }
+      if (res.error) return fail(saveError(res.error, {duplicate: 'Часть обязательств уже есть в реестре — обновите подбор. Ничего не добавлено.'}));
       ids = (res.data ?? []).map((r: {id: string}) => r.id);
     }
     const batch: LastBatch = {ids, client: client.name, added: ids.length, skipped};
     try { sessionStorage.setItem(BATCH_KEY, JSON.stringify(batch)); } catch { /* баннер просто не покажется */ }
     window.location.href = '/dashboard?added=1';
+    await new Promise(() => {}); // ждём переход, кнопка остаётся «Добавляем…»
   }
 
   if (stage === 'profile') {
