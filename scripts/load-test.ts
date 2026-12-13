@@ -24,7 +24,14 @@
 //   VUS=50               сколько одновременных пользователей
 //   LT_YEAR=2099         год периода: заведомо не пересекается с настоящими данными
 //   I_KNOW_DB_IS_SHARED=yes   подтверждение: превью пишет в ту же базу, что и живой сайт
+//   STAGES=10,25,50      лесенка: тест идёт ступенями и останавливается на первой, где что-то сломалось
+//                        (по умолчанию одна ступень = VUS)
+//   LT_P95_MS=3000       ступень «не прошла», если p95 любого шага выше (медленно — тоже поломка)
+//   LT_OUT=file.json     сохранить результат ступеней в JSON
 //   CLEANUP_ONLY=<runId> только удалить остатки прошлого прогона
+//   LT_LOCAL=yes         ТОЛЬКО калибровка скрипта: PREVIEW_URL и SUPABASE_URL должны быть localhost
+//                        (production-сборка + заглушка e2e/mock-supabase.mjs). Результат — потолок одного
+//                        процесса Node на этой машине, а не предел Vercel или Supabase.
 import {buildPicks, toTaskRows} from '../lib/pick.ts';
 import {todayAlmaty} from '../lib/status.ts';
 import type {ClientDraft} from '../lib/clients.ts';
@@ -39,12 +46,19 @@ const env = (k: string, def?: string) => {
   if (v === undefined || v === '') { console.error(`Не задана переменная ${k}. См. docs/load-test.md`); process.exit(2); }
   return v;
 };
+const LOCAL = process.env.LT_LOCAL === 'yes';
 const PREVIEW = new URL(env('PREVIEW_URL'));
-if (PROD_HOSTS.has(PREVIEW.hostname) || !PREVIEW.hostname.endsWith('.vercel.app')) {
+const isLocalhost = (h: string) => h === 'localhost' || h === '127.0.0.1';
+if (LOCAL) {
+  if (!isLocalhost(PREVIEW.hostname) || !isLocalhost(new URL(env('SUPABASE_URL')).hostname)) {
+    console.error('LT_LOCAL=yes разрешён только когда и PREVIEW_URL, и SUPABASE_URL — localhost.');
+    process.exit(2);
+  }
+} else if (PROD_HOSTS.has(PREVIEW.hostname) || !PREVIEW.hostname.endsWith('.vercel.app')) {
   console.error(`Отказ: ${PREVIEW.hostname} — это боевой адрес или не превью Vercel. Нужен адрес вида taxtime-ainur-<hash>-ainur-tn.vercel.app.`);
   process.exit(2);
 }
-if (process.env.I_KNOW_DB_IS_SHARED !== 'yes') {
+if (!LOCAL && process.env.I_KNOW_DB_IS_SHARED !== 'yes') {
   console.error('Превью подключено к той же базе Supabase, что и живой сайт: тест создаст и удалит тестовых клиентов и задачи\n' +
     'в аккаунте из AUTH_COOKIE. Используйте отдельный тестовый аккаунт и запустите с I_KNOW_DB_IS_SHARED=yes.');
   process.exit(2);
@@ -52,11 +66,17 @@ if (process.env.I_KNOW_DB_IS_SHARED !== 'yes') {
 const SB = env('SUPABASE_URL').replace(/\/$/, '');
 const ANON = env('SUPABASE_ANON_KEY');
 const BYPASS = process.env.VERCEL_BYPASS ?? '';
-const COOKIE = env('AUTH_COOKIE');
-const VUS = Number(env('VUS', '50'));
+const LOCAL_SESSION = {access_token: 'e2e-access', refresh_token: 'x', token_type: 'bearer', expires_at: Math.floor(Date.now() / 1000) + 86_400,
+  user: {id: '11111111-1111-4111-8111-111111111111', email: 'e2e.buh@example.com'}};
+const COOKIE = LOCAL && !process.env.AUTH_COOKIE
+  ? `sb-localhost-auth-token=base64-${Buffer.from(JSON.stringify(LOCAL_SESSION)).toString('base64url')}`
+  : env('AUTH_COOKIE');
+const STAGES = (process.env.STAGES ?? env('VUS', '50')).split(',').map(Number).filter((n) => n > 0);
+const P95_MS = Number(env('LT_P95_MS', '3000'));
+let VUS = STAGES[0];
 const YEAR = Number(env('LT_YEAR', '2099'));
 const RUN = process.env.CLEANUP_ONLY || Date.now().toString(36);
-const PREFIX = `ЛТ-${RUN}-`;
+let PREFIX = `ЛТ-${RUN}-`;
 
 // ── сессия из cookie @supabase/ssr: sb-<ref>-auth-token[.0,.1…] = "base64-" + base64url(JSON) ──
 function sessionFromCookie(header: string): {access_token: string; user: {id: string; email?: string}} {
@@ -80,7 +100,7 @@ const USER = session.user.id;
 
 // ── HTTP с замером ────────────────────────────────────────────────────────────
 type Sample = {step: string; ms: number; ok: boolean; status: number; note?: string};
-const samples: Sample[] = [];
+let samples: Sample[] = [];
 async function timed(step: string, fn: () => Promise<Response>, okIf: (r: Response) => boolean = (r) => r.ok) {
   const t = performance.now();
   try {
@@ -106,7 +126,7 @@ const rest = (path: string, init: RequestInit = {}) => fetch(`${SB}/rest/v1/${pa
 const pageOk = (r: Response) => r.status === 200;
 
 // ── один виртуальный бухгалтер ────────────────────────────────────────────────
-const created = {tasks: [] as string[], clients: [] as string[], periods: [] as string[]};
+let created = {tasks: [] as string[], clients: [] as string[], periods: [] as string[]};
 const PROFILES: Omit<ClientDraft, 'name'>[] = [
   {kind: 'TOO', regime: 'general', has_staff: true, vat_payer: 'yes', astana_hub: false},
   {kind: 'TOO', regime: 'simplified', has_staff: true, vat_payer: 'no', astana_hub: true},
@@ -165,16 +185,20 @@ async function cleanup() {
 }
 
 // ── отчёт ─────────────────────────────────────────────────────────────────────
-function report(totalMs: number) {
-  const q = (xs: number[], p: number) => xs.length ? xs[Math.min(xs.length - 1, Math.floor(p * xs.length))] : 0;
+const q = (xs: number[], p: number) => xs.length ? xs[Math.min(xs.length - 1, Math.floor(p * xs.length))] : 0;
+type Stage = {vus: number; seconds: number; requests: number; failed: number; slowest: {step: string; p95: number} | null; pass: boolean; why: string[]};
+function report(totalMs: number): Stage {
   const steps = [...new Set(samples.map((s) => s.step))].sort();
   console.log(`\n${VUS} одновременных пользователей, ${(totalMs / 1000).toFixed(1)} с на весь прогон\n`);
   console.log('шаг'.padEnd(36) + 'ок/всего'.padStart(10) + 'p50 мс'.padStart(9) + 'p95 мс'.padStart(9) + 'max мс'.padStart(9));
+  let slowest: Stage['slowest'] = null;
   for (const st of steps) {
     const ss = samples.filter((s) => s.step === st);
     const ms = ss.map((s) => s.ms).sort((a, b) => a - b);
+    const p95 = q(ms, 0.95);
+    if (!slowest || p95 > slowest.p95) slowest = {step: st, p95};
     console.log(st.padEnd(36) + `${ss.filter((s) => s.ok).length}/${ss.length}`.padStart(10) +
-      q(ms, 0.5).toFixed(0).padStart(9) + q(ms, 0.95).toFixed(0).padStart(9) + (ms.at(-1) ?? 0).toFixed(0).padStart(9));
+      q(ms, 0.5).toFixed(0).padStart(9) + p95.toFixed(0).padStart(9) + (ms.at(-1) ?? 0).toFixed(0).padStart(9));
   }
   const errs = new Map<string, number>();
   for (const s of samples.filter((x) => !x.ok)) { const k = `${s.step} → ${s.status} ${s.note ?? ''}`.trim(); errs.set(k, (errs.get(k) ?? 0) + 1); }
@@ -184,23 +208,41 @@ function report(totalMs: number) {
   if (samples.some((s) => s.step.includes(' GET /') && s.status >= 300 && s.status < 400)) console.log('\nСтраницы отвечают редиректом на /login — cookie устарела или не от этого Supabase-проекта.');
   if (p409) console.log(`\nОжидаемо: ${p409}× 409 на создании периода — база пустила один «Отчётный ${YEAR}» (урок 5).`);
   const failed = samples.filter((s) => !s.ok).length;
-  console.log(failed ? `\nИТОГ: ${failed} неуспешных запросов из ${samples.length}.` : `\nИТОГ: все ${samples.length} запросов успешны.`);
-  return failed;
+  const why: string[] = [];
+  if (failed) why.push(`${failed} неуспешных запросов из ${samples.length}: ${[...errs.keys()][0]}`);
+  if (slowest && slowest.p95 > P95_MS) why.push(`p95 шага «${slowest.step}» = ${slowest.p95.toFixed(0)} мс > ${P95_MS} мс`);
+  console.log(why.length ? `\nСТУПЕНЬ ${VUS}: НЕ ПРОШЛА — ${why.join('; ')}` : `\nСТУПЕНЬ ${VUS}: прошла — все ${samples.length} запросов успешны, p95 ≤ ${P95_MS} мс.`);
+  return {vus: VUS, seconds: +(totalMs / 1000).toFixed(1), requests: samples.length, failed, slowest, pass: why.length === 0, why};
 }
 
 // ── запуск ────────────────────────────────────────────────────────────────────
 if (process.env.CLEANUP_ONLY) { await cleanup(); process.exit(0); }
-console.log(`Прогон ${RUN}: ${VUS} пользователей → ${PREVIEW.origin}, аккаунт ${session.user.email ?? USER}, период ${YEAR}`);
-let go!: () => void;
-const start = new Promise<void>((res) => (go = res));
-const vus = Array.from({length: VUS}, (_, i) => accountant(i, start));
-const t0 = performance.now();
-go();
-let failed = 1;
-try {
-  await Promise.all(vus);
-  failed = report(performance.now() - t0);
-} finally {
-  await cleanup();
+console.log(`Прогон ${RUN}: ступени ${STAGES.join(' → ')} пользователей → ${PREVIEW.origin}${LOCAL ? ' [ЛОКАЛЬНО: калибровка]' : ''}, аккаунт ${session.user.email ?? USER}, период ${YEAR}`);
+const results: Stage[] = [];
+for (const [n, vusCount] of STAGES.entries()) {
+  VUS = vusCount;
+  samples = [];
+  created = {tasks: [], clients: [], periods: []};
+  PREFIX = `ЛТ-${RUN}-${n}-`;
+  let go!: () => void;
+  const start = new Promise<void>((res) => (go = res));
+  const vus = Array.from({length: VUS}, (_, i) => accountant(i, start));
+  const t0 = performance.now();
+  go();
+  let stage: Stage | undefined;
+  try {
+    await Promise.all(vus);
+    stage = report(performance.now() - t0);
+    results.push(stage);
+  } finally {
+    await cleanup();
+  }
+  if (!stage?.pass) break; // дальше нагружать сломанное бессмысленно
 }
-process.exit(failed ? 1 : 0);
+const broken = results.find((r) => !r.pass);
+const lastOk = [...results].reverse().find((r) => r.pass);
+console.log('\n══ ИТОГ ЛЕСЕНКИ ══');
+for (const r of results) console.log(`${String(r.vus).padStart(4)} польз.: ${r.pass ? 'прошла' : 'СЛОМАЛОСЬ'}  ${r.requests} запросов, ${r.failed} ошибок, ${r.seconds} с` + (r.slowest ? `, самый медленный шаг p95: ${r.slowest.step} ${r.slowest.p95.toFixed(0)} мс` : ''));
+console.log(broken ? `Первая сломанная ступень: ${broken.vus}. ${broken.why.join('; ')}. Последняя целая: ${lastOk?.vus ?? 'нет'}.` : `Все ступени (до ${STAGES.at(-1)}) прошли.`);
+if (process.env.LT_OUT) (await import('node:fs')).writeFileSync(process.env.LT_OUT, JSON.stringify({run: RUN, local: LOCAL, target: PREVIEW.origin, p95LimitMs: P95_MS, stages: results}, null, 2));
+process.exit(broken ? 1 : 0);

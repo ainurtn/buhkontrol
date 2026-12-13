@@ -77,3 +77,16 @@ test('ручная задача: «Сохранить» → после пере�
   await expect(row).toHaveCount(1);
   await expect(row).toContainText('25.01.2027');
 });
+
+test('больше 1000 задач у одного аккаунта: пользователь видит предупреждение, а не молча урезанный список', async ({page}) => {
+  await fetch(`${SUPABASE}/__seed/1250`, {method: 'POST'});
+  await page.goto('/dashboard');
+  await expect(page.getByRole('alert').filter({hasText: 'Показаны первые 1000 из 1250 задач'})).toBeVisible();
+});
+
+test('до 1000 задач предупреждения нет', async ({page}) => {
+  await fetch(`${SUPABASE}/__seed/30`, {method: 'POST'});
+  await page.goto('/dashboard');
+  await expect(page.getByRole('heading', {name: 'Мои сроки и задачи'})).toBeVisible();
+  await expect(page.getByText(/Показаны первые/)).toHaveCount(0);
+});

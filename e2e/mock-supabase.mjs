@@ -25,11 +25,14 @@ const UNIQUE = {
   clients: (r) => r.name.trim().toLowerCase(),
   tasks: (r) => (r.catalog_code ? [r.client_id, r.catalog_code, r.period_key].join('|') : null),
 };
+// Переключатель «база остановлена»: 'up' | 'db' (PostgREST не отвечает, Auth жив) | 'all' (обрыв соединений).
+let mode = 'up';
+const MAX_ROWS = Number(process.env.MOCK_MAX_ROWS ?? 1000); // как api.max_rows в Supabase
 const db = {clients: [], periods: [], tasks: [], profiles: [{id: USER.id, role: 'user'}]};
 let seq = 0;
 const uid = () => `00000000-0000-4000-8000-${String(++seq).padStart(12, '0')}`;
 const cors = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*'};
-const send = (res, code, body) => { res.writeHead(code, {'content-type': 'application/json', ...cors}); res.end(body === undefined ? '' : JSON.stringify(body)); };
+const send = (res, code, body, extra = {}) => { res.writeHead(code, {'content-type': 'application/json', ...cors, ...extra}); res.end(body === undefined ? '' : JSON.stringify(body)); };
 const match = (r, k, v) => {
   if (v.startsWith('eq.')) return String(r[k]) === v.slice(3);
   if (v.startsWith('in.(')) return v.slice(4, -1).split(',').includes(String(r[k]));
@@ -39,13 +42,31 @@ const match = (r, k, v) => {
 const pick = (r, sel) => (!sel || sel === '*' ? r : Object.fromEntries(sel.split(',').map((c) => [c, r[c] ?? null])));
 const badColumn = (t, row) => Object.keys(row).find((k) => !SCHEMA[t].cols.includes(k));
 
-http.createServer((req, res) => {
+// POST /__seed/<n> — быстро насыпать n задач (для проверки предела в 1000 строк)
+const server = http.createServer((req, res) => {
+  const path = new URL(req.url, 'http://x').pathname;
+  if (path === '/__mode') { res.writeHead(200, {'content-type': 'application/json'}); return res.end(JSON.stringify({mode})); }
+  const setMode = path.match(/^\/__(up|down|down-db)$/);
+  if (setMode && req.method === 'POST') {
+    mode = setMode[1] === 'up' ? 'up' : setMode[1] === 'down' ? 'all' : 'db';
+    res.writeHead(200, {'content-type': 'application/json'});
+    return res.end(JSON.stringify({mode}));
+  }
+  const seed = path.match(/^\/__seed\/(\d+)$/);
+  if (seed && req.method === 'POST') {
+    const per = db.periods[0] ?? (db.periods.push({id: uid(), owner_id: USER.id, title: 'Отчётный 2026', year: 2026, is_active: true, created_at: new Date().toISOString()}), db.periods[0]);
+    for (let i = 0; i < Number(seed[1]); i++) db.tasks.push({...DEFAULTS.tasks, id: uid(), owner_id: USER.id, period_id: per.id, title: `Задача ${String(i).padStart(5, '0')}`, due_on: '2027-01-25', created_at: new Date().toISOString()});
+    res.writeHead(200, {'content-type': 'application/json'});
+    return res.end(JSON.stringify({tasks: db.tasks.length}));
+  }
+  if (mode === 'all') return req.socket.destroy();
+  if (mode === 'db' && path.startsWith('/rest/v1/') && req.method !== 'OPTIONS') { res.writeHead(503, {'content-type': 'application/json', ...cors}); return res.end(JSON.stringify({message: 'database down'})); }
   let body = '';
   req.on('data', (c) => (body += c));
   req.on('end', () => {
     if (req.method === 'OPTIONS') return send(res, 204);
     const u = new URL(req.url, 'http://x');
-    if (u.pathname === '/__reset' && req.method === 'POST') { for (const t of ['clients', 'periods', 'tasks']) db[t] = []; return send(res, 204); }
+    if (u.pathname === '/__reset' && req.method === 'POST') { for (const t of ['clients', 'periods', 'tasks']) db[t] = []; mode = 'up'; return send(res, 204); }
     if (u.pathname === '/auth/v1/health') return send(res, 200, {name: 'GoTrue', version: 'mock'});
     if (u.pathname === '/auth/v1/user') return req.headers.authorization === 'Bearer e2e-access' ? send(res, 200, USER) : send(res, 401, {code: 401, msg: 'invalid JWT'});
     if (u.pathname === '/auth/v1/logout') return send(res, 204);
@@ -61,18 +82,19 @@ http.createServer((req, res) => {
     const filters = [...u.searchParams].filter(([k]) => !['select', 'order', 'limit', 'offset', 'columns', 'on_conflict'].includes(k));
     const sel = u.searchParams.get('select');
     const asObject = (req.headers.accept ?? '').includes('vnd.pgrst.object');
-    const reply = (rows, code = 200) => {
+    const reply = (rows, code = 200, extra = {}) => {
       if (asObject) return rows.length === 1 ? send(res, code, pick(rows[0], sel)) : send(res, 406, {code: 'PGRST116', message: 'JSON object requested, multiple (or no) rows returned'});
       const wantRows = req.method === 'GET' || (req.headers.prefer ?? '').includes('return=representation');
-      return send(res, wantRows ? code : 204, wantRows ? rows.map((r) => pick(r, sel)) : undefined);
+      return send(res, wantRows ? code : 204, wantRows ? rows.map((r) => pick(r, sel)) : undefined, extra);
     };
     let rows = db[t].filter((r) => filters.every(([k, v]) => match(r, k, v)));
     if (req.method === 'GET') {
       const order = u.searchParams.get('order');
       if (order) { const [c, dir] = order.split('.'); rows = [...rows].sort((a, z) => (a[c] > z[c] ? 1 : -1) * (dir === 'desc' ? -1 : 1)); }
       const limit = u.searchParams.get('limit');
-      if (limit) rows = rows.slice(0, Number(limit));
-      return reply(rows);
+      const total = rows.length;
+      rows = rows.slice(0, Math.min(MAX_ROWS, limit ? Number(limit) : MAX_ROWS));
+      return reply(rows, 200, (req.headers.prefer ?? '').includes('count=exact') ? {'content-range': `0-${Math.max(rows.length - 1, 0)}/${total}`} : {});
     }
     if (req.method === 'DELETE') { db[t] = db[t].filter((r) => !rows.includes(r)); return reply(rows); }
     if (req.method === 'PATCH') {
@@ -102,4 +124,5 @@ http.createServer((req, res) => {
     }
     send(res, 405, {});
   });
-}).listen(PORT, () => console.log(`mock supabase on :${PORT}`));
+});
+server.listen(PORT, () => console.log(`mock supabase on :${PORT}`));

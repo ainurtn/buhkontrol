@@ -1,0 +1,58 @@
+{
+  "run": "mxm73hvz",
+  "local": true,
+  "target": "http://localhost:3100",
+  "p95LimitMs": 3000,
+  "stages": [
+    {
+      "vus": 10,
+      "seconds": 0.8,
+      "requests": 89,
+      "failed": 0,
+      "slowest": {
+        "step": "1 GET /dashboard",
+        "p95": 322.89029100000005
+      },
+      "pass": true,
+      "why": []
+    },
+    {
+      "vus": 25,
+      "seconds": 1.4,
+      "requests": 176,
+      "failed": 0,
+      "slowest": {
+        "step": "7 GET /dashboard (после добавления)",
+        "p95": 785.0125230000001
+      },
+      "pass": true,
+      "why": []
+    },
+    {
+      "vus": 50,
+      "seconds": 2.8,
+      "requests": 355,
+      "failed": 0,
+      "slowest": {
+        "step": "7 GET /dashboard (после добавления)",
+        "p95": 1777.6662970000002
+      },
+      "pass": true,
+      "why": []
+    },
+    {
+      "vus": 100,
+      "seconds": 5.9,
+      "requests": 703,
+      "failed": 0,
+      "slowest": {
+        "step": "1 GET /dashboard",
+        "p95": 4189.699331000001
+      },
+      "pass": false,
+      "why": [
+        "p95 шага «1 GET /dashboard» = 4190 мс > 3000 мс"
+      ]
+    }
+  ]
+}

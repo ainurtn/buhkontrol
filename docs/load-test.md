@@ -88,3 +88,10 @@ CLEANUP_ONLY=<номер> node --env-file=.env.loadtest.local --experimental-str
 - Supabase → Settings → Billing: тариф;
 - Supabase → Database → Settings: Pool Size;
 - Vercel → Settings → Billing: Hobby или Pro.
+
+
+## Лесенка, локальная калибровка и политика Vercel (задание 30)
+
+- `STAGES=5,10,25,50` — тест идёт ступенями и останавливается на первой, где есть ошибки или p95 выше `LT_P95_MS` (3000 мс). `LT_OUT=файл.json` сохраняет результат.
+- `LT_LOCAL=yes` — только для калибровки скрипта против `localhost` + заглушка `e2e/mock-supabase.mjs` (живые адреса отвергаются). Число — потолок одного процесса Node, не предел хостинга.
+- Vercel разрешает нагрузочные тесты на Enterprise, на остальных тарифах без согласования это нарушение fair use. Не поднимайте выше 50, не повторяйте подряд. Итоги и записи о лимитах — `docs/load-test-results.md`.
