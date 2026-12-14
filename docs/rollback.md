@@ -36,11 +36,18 @@
 - Перед откатом и после него отправить сообщения из `docs/status-message.md`.
 - Откат возвращает только код. Миграции базы он **не** откатывает (урок 2): изменение схемы нужно делать совместимым со старым кодом.
 
-## Журнал учений
+## Журнал учений — 13.12.2026
+
+Время местное (UTC+5). Проверку `/api/health` Claude делал через Vercel.
 
 | Шаг | Время | Что видно | Скриншот |
 |---|---|---|---|
-| Новая версия выложена | | | |
-| Откат нажат | | | |
-| Живой адрес показывает `0ec22be` | | через … с | |
-| Новая версия возвращена | | | |
+| Новая версия `55fb0d5` выложена (слияние PR #8) | 22:56 | главная: «Версия 0.3 · сборка 55fb0d5»; `/api/health` → `"version":"55fb0d5"` | `task29/rollback-1-new-version.png` |
+| Попытка Instant Rollback из списка деплоев | ~23:05 | пункт неактивен: «Only Deployments previously aliased to a Production domain can be rolled back». Откат сделан через вкладку Overview → Instant Rollback | `task29/rollback-2a-instant-unavailable.png` |
+| Instant Rollback `55fb0d5` → `0ec22be`, причина «Учения по откату, задание 29» | ~23:10 | окно отката, подтверждение | `task29/rollback-2-instant-rollback-dialog.png`, `task29/rollback-3-confirm.png` |
+| Живой адрес показывает `0ec22be` | **через 8 с** после Confirm Rollback | в Vercel `0ec22be` — Production со значком отката; на главной нет строки «Версия 0.3»; `/api/health` в 23:10:42 → `"version":"0ec22be"`, `"status":"ok"` | `task29/rollback-4-vercel-rolled-back.png`, `task29/rollback-5-live-old-version.png` |
+| Новая версия возвращена | 23:13 | главная: снова «Версия 0.3 · сборка 55fb0d5»; `/api/health` в 23:13:43 → `"version":"55fb0d5"`, `"status":"ok"` | `task29/rollback-6-live-new-version-back.png` |
+
+**Итог:** откат на предыдущую версию занял 8 секунд, возврат — один клик. Сайт всё время отвечал `"status":"ok"`.
+
+**Ограничение тарифа Hobby:** Instant Rollback доступен только на непосредственно предыдущий production-деплой. Для отката на более старую версию нужен Pro или Promote нужного деплоя.
