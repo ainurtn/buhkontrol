@@ -5,6 +5,10 @@
 #   R2_SECRET_ACCESS_KEY, R2_BUCKET.  Закрытый ключ age хранится ТОЛЬКО в менеджере паролей.
 set -euo pipefail
 : "${DATABASE_URL:?}" "${AGE_PUBLIC_KEY:?}" "${R2_ACCOUNT_ID:?}" "${R2_ACCESS_KEY_ID:?}" "${R2_SECRET_ACCESS_KEY:?}" "${R2_BUCKET:?}"
+# При копировании в секрет легко попадает перенос строки или пробел: убираем их у всех значений.
+for v in DATABASE_URL AGE_PUBLIC_KEY R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET; do
+  export "$v=$(printf '%s' "${!v}" | tr -d '[:space:]')"
+done
 stamp="$(date -u +%Y%m%d-%H%M%SZ)"
 work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
 mkdir "$work/pack"
