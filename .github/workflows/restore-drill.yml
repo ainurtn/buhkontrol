@@ -49,7 +49,9 @@ jobs:
         run: |
           [ -n "$AGE_PRIVATE_KEY" ] || { echo "Нет секрета AGE_PRIVATE_KEY: см. docs/runbook.md, сценарий А" >&2; exit 1; }
           umask 077
-          printf '%s\n' "$AGE_PRIVATE_KEY" > "$RUNNER_TEMP/age-key.txt"
+          # Берём только строку с ключом: файл из PowerShell может начинаться с невидимого символа (BOM/UTF-16).
+          printf '%s' "$AGE_PRIVATE_KEY" | tr -d '\000\r' | grep -o 'AGE-SECRET-KEY-[A-Z0-9-]*' | head -n1 > "$RUNNER_TEMP/age-key.txt"
+          [ -s "$RUNNER_TEMP/age-key.txt" ] || { echo "В секрете AGE_PRIVATE_KEY нет строки AGE-SECRET-KEY-…" >&2; exit 1; }
           export AGE_KEY_FILE="$RUNNER_TEMP/age-key.txt"
           export TARGET_URL="postgresql://postgres:drill-only@localhost:5432/restored"
           export SUMMARY_FILE="$GITHUB_STEP_SUMMARY"
