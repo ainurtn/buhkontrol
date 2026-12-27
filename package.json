@@ -6,6 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "prepare": "git config core.hooksPath .githooks || true",
     "test": "node --test --experimental-strip-types --no-warnings 'lib/**/*.test.ts'",
     "test:db": "bash scripts/test-db.sh",
     "test:e2e": "playwright test"

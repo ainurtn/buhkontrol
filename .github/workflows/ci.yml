@@ -1,0 +1,31 @@
+name: CI
+
+# Проверка на каждый pull request в main: типы и тесты.
+# Имя задания «check» указано в защите ветки main как обязательная проверка.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Проверка типов
+        run: npm run typecheck
+      - name: Тесты
+        run: npm test
