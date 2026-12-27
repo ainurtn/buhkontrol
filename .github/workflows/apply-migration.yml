@@ -21,6 +21,11 @@ on:
       confirm:
         description: Для prod введите «да»
         required: false
+      bootstrap:
+        description: Только для copy — сначала применить все более ранние миграции (пустая копия → схема как в продакшне)
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -38,6 +43,21 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref }}
+      - name: Подготовить копию (более ранние миграции по порядку)
+        if: inputs.target == 'copy' && inputs.bootstrap
+        env:
+          DATABASE_URL: ${{ secrets.COPY_DATABASE_URL }}
+          FILE: ${{ inputs.file }}
+        run: |
+          [ -n "$DATABASE_URL" ] || { echo "Секрет COPY_DATABASE_URL не задан" >&2; exit 1; }
+          n="$(basename "$FILE" | cut -c1-4)"
+          for f in supabase/migrations/*.sql; do
+            m="$(basename "$f" | cut -c1-4)"
+            if [ "$((10#$m))" -lt "$((10#$n))" ]; then
+              echo "== bootstrap: $f"
+              psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f "$f" > /dev/null
+            fi
+          done
       - name: Применить миграцию
         env:
           DATABASE_URL: ${{ inputs.target == 'prod' && secrets.PROD_DATABASE_URL || secrets.COPY_DATABASE_URL }}
