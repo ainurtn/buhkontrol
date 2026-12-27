@@ -1,0 +1,74 @@
+name: Apply migration
+
+# Ручной запуск (Actions → Apply migration → Run workflow). Применяет ОДНУ миграцию.
+# Порядок по CLAUDE.md, урок 10: сначала target=copy (копия базы), потом target=prod.
+# Для prod нужно ввести «да» в поле confirm: это и есть явное согласие владельца.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Ветка или SHA, где лежит миграция
+        required: true
+        default: main
+      file:
+        description: Файл миграции, например supabase/migrations/0008_task_note.sql
+        required: true
+      target:
+        description: Куда применять
+        required: true
+        type: choice
+        options: [copy, prod]
+      confirm:
+        description: Для prod введите «да»
+        required: false
+      bootstrap:
+        description: Только для copy — сначала применить все более ранние миграции (пустая копия → схема как в продакшне)
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Проверка согласия для prod
+        if: inputs.target == 'prod' && inputs.confirm != 'да'
+        run: |
+          echo "Для prod нужно явное «да» в поле confirm (CLAUDE.md, урок 10)." >&2
+          exit 1
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - name: Подготовить копию (более ранние миграции по порядку)
+        if: inputs.target == 'copy' && inputs.bootstrap
+        env:
+          DATABASE_URL: ${{ secrets.COPY_DATABASE_URL }}
+          FILE: ${{ inputs.file }}
+        run: |
+          [ -n "$DATABASE_URL" ] || { echo "Секрет COPY_DATABASE_URL не задан" >&2; exit 1; }
+          n="$(basename "$FILE" | cut -c1-4)"
+          for f in supabase/migrations/*.sql; do
+            m="$(basename "$f" | cut -c1-4)"
+            if [ "$((10#$m))" -lt "$((10#$n))" ]; then
+              echo "== bootstrap: $f"
+              psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f "$f" > /dev/null
+            fi
+          done
+      - name: Применить миграцию
+        env:
+          DATABASE_URL: ${{ inputs.target == 'prod' && secrets.PROD_DATABASE_URL || secrets.COPY_DATABASE_URL }}
+          FILE: ${{ inputs.file }}
+          TARGET: ${{ inputs.target }}
+        run: |
+          echo "== Цель: $TARGET"
+          [ -n "$DATABASE_URL" ] || { echo "Секрет с адресом базы не задан" >&2; exit 1; }
+          bash scripts/apply-migration.sh "$FILE"
+      - name: Показать результат (колонки и таблицы)
+        env:
+          DATABASE_URL: ${{ inputs.target == 'prod' && secrets.PROD_DATABASE_URL || secrets.COPY_DATABASE_URL }}
+        run: |
+          psql "$DATABASE_URL" -c "select table_name, column_name, data_type, column_default, is_nullable from information_schema.columns where table_schema='public' and ((table_name='tasks' and column_name='note') or table_name='backup_status') order by table_name, ordinal_position;"

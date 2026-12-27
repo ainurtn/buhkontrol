@@ -1,0 +1,41 @@
+name: Backup
+
+# Каждую ночь в 02:30 по Алматы (21:30 UTC) и вручную (Actions → Backup → Run workflow).
+# Зашифрованная копия (данные + код) уходит в Cloudflare R2, не к провайдеру базы.
+# Секреты — только GitHub Secrets; закрытый ключ age лежит в менеджере паролей, не здесь.
+on:
+  schedule:
+    - cron: '30 21 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Инструменты (pg_dump 17, age, aws cli)
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y postgresql-common age
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-17
+          pg_dump --version; age --version
+      - name: Бэкап
+        env:
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+          AGE_PUBLIC_KEY: ${{ secrets.AGE_PUBLIC_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: bash scripts/backup.sh
