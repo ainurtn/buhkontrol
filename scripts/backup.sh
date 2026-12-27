@@ -13,8 +13,15 @@ stamp="$(date -u +%Y%m%d-%H%M%SZ)"
 work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
 mkdir "$work/pack"
 
-echo "== 1/5 Данные: pg_dump (схема public + пользователи auth)"
-pg_dump "$DATABASE_URL" --no-owner --no-privileges -Fc -n public -t auth.users -t auth.identities -f "$work/pack/db.dump"
+echo "== 1/5 Данные: pg_dump (схема public целиком) и отдельно пользователи auth"
+# Два отдельных дампа: ключи «-n public -t auth.users» в одном вызове оставляют ТОЛЬКО таблицы из -t
+# (так первая версия бэкапа потеряла все данные public; найдено пробным восстановлением).
+pg_dump "$DATABASE_URL" --no-owner --no-privileges -Fc -n public -f "$work/pack/db-public.dump"
+pg_dump "$DATABASE_URL" --no-owner --no-privileges -Fc -t auth.users -t auth.identities -f "$work/pack/db-auth.dump"
+# Страховка: в дампе public должны быть таблицы приложения, иначе бэкап считается неудачным.
+n="$(pg_restore -l "$work/pack/db-public.dump" | grep -c ' TABLE DATA public ')"
+[ "$n" -ge 5 ] || { echo "В дампе public всего $n таблиц с данными: бэкап неполный" >&2; exit 6; }
+echo "   в дампе public таблиц с данными: $n"
 echo "== 2/5 Код: git bundle"
 git bundle create "$work/pack/code.bundle" --all
 echo "== 3/5 Упаковка и шифрование (age, открытый ключ)"

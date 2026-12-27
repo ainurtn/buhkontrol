@@ -1,0 +1,59 @@
+name: Restore drill
+
+# Пробное восстановление последней копии из R2 в НОВУЮ ПУСТУЮ базу (одноразовый Postgres в этом же запуске).
+# Продакшн читается только для сверки числа строк (default_transaction_read_only=on).
+# Нужен временный секрет AGE_PRIVATE_KEY (содержимое age-key.txt из менеджера паролей): добавить перед запуском
+# и УДАЛИТЬ после (docs/runbook.md, сценарий А).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  drill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: drill-only   # одноразовый пароль контейнера, живущего только в этом запуске
+          POSTGRES_DB: restored
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Инструменты (pg 17, age 1.3.2)
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-17
+          curl -fsSL -o /tmp/age.tgz https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-amd64.tar.gz
+          echo "cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10  /tmp/age.tgz" | sha256sum -c -
+          sudo tar -xzf /tmp/age.tgz -C /usr/local/bin --strip-components=1 age/age age/age-keygen
+      - name: Восстановление и сверка
+        env:
+          AGE_PRIVATE_KEY: ${{ secrets.AGE_PRIVATE_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          PROD_DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+        run: |
+          [ -n "$AGE_PRIVATE_KEY" ] || { echo "Нет секрета AGE_PRIVATE_KEY: см. docs/runbook.md, сценарий А" >&2; exit 1; }
+          umask 077
+          printf '%s\n' "$AGE_PRIVATE_KEY" > "$RUNNER_TEMP/age-key.txt"
+          export AGE_KEY_FILE="$RUNNER_TEMP/age-key.txt"
+          export TARGET_URL="postgresql://postgres:drill-only@localhost:5432/restored"
+          export SUMMARY_FILE="$GITHUB_STEP_SUMMARY"
+          bash scripts/restore-drill.sh
+      - name: Убрать ключ с диска запуска
+        if: always()
+        run: shred -u "$RUNNER_TEMP/age-key.txt" 2>/dev/null || true

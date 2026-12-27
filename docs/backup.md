@@ -26,7 +26,7 @@
 ## Восстановление (проверять раз в квартал)
 ```bash
 aws s3 cp s3://<бакет>/<ключ-объекта> backup.tar.age --endpoint-url https://<account>.r2.cloudflarestorage.com
-age -d -i ключ.txt backup.tar.age | tar -x          # папка pack/: db.dump и code.bundle
-pg_restore --no-owner -d <пустая база> pack/db.dump
+age -d -i ключ.txt backup.tar.age | tar -x          # папка pack/: db-public.dump, db-auth.dump, code.bundle
+# полный порядок восстановления с проверкой адреса базы: docs/runbook.md (сценарий Б)
 git clone pack/code.bundle восстановленный-код
 ```
